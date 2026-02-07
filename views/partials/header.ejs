@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบจัดสรรที่หลบภัย</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">&#127968; ระบบจัดสรรที่หลบภัยฉุกเฉิน</div>
+        <ul class="nav-links">
+            <li><a href="/citizens" class="<%= typeof currentPage !== 'undefined' && currentPage === 'citizens' ? 'active' : '' %>">&#128221; ลงทะเบียนประชาชน</a></li>
+            <li><a href="/shelters" class="<%= typeof currentPage !== 'undefined' && currentPage === 'shelters' ? 'active' : '' %>">&#127969; จัดสรรที่พัก</a></li>
+            <li><a href="/reports" class="<%= typeof currentPage !== 'undefined' && currentPage === 'reports' ? 'active' : '' %>">&#128202; รายงานผล</a></li>
+        </ul>
+    </nav>
+    <main class="container">

@@ -1,0 +1,137 @@
+<%- include('partials/header') %>
+
+<h1>&#127969; หน้าจัดสรรที่พัก</h1>
+
+<!-- แจ้งเตือน -->
+<% if (message) { %>
+    <div class="alert alert-success"><%= message %></div>
+<% } %>
+<% if (error) { %>
+    <div class="alert alert-error"><%= error %></div>
+<% } %>
+
+<!-- ปุ่มจัดสรรอัตโนมัติ + รีเซ็ต -->
+<div class="card">
+    <h2>&#9881; ดำเนินการจัดสรร</h2>
+    <p>ประชาชนที่รอจัดสรร: <strong><%= unassignedCitizens.length %></strong> คน</p>
+    <div class="action-btns">
+        <form action="/shelters/auto-assign" method="POST" style="display:inline;">
+            <button type="submit" class="btn btn-success" onclick="return confirm('ต้องการจัดสรรอัตโนมัติทั้งหมดใช่หรือไม่?')">
+                &#9889; จัดสรรอัตโนมัติ
+            </button>
+        </form>
+        <form action="/shelters/reset" method="POST" style="display:inline; margin-left:0.5rem;">
+            <button type="submit" class="btn btn-danger" onclick="return confirm('ต้องการรีเซ็ตการจัดสรรทั้งหมดใช่หรือไม่?')">
+                &#128260; รีเซ็ตทั้งหมด
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- ฟอร์มจัดสรรแบบ manual -->
+<% if (unassignedCitizens.length > 0) { %>
+<div class="card">
+    <h2>&#128100; จัดสรรที่พักแบบเลือกเอง</h2>
+    <form action="/shelters/assign" method="POST" class="assign-form">
+        <div class="form-group">
+            <label for="citizen_id">เลือกประชาชน</label>
+            <select id="citizen_id" name="citizen_id" required>
+                <option value="">-- เลือกประชาชน --</option>
+                <% unassignedCitizens.forEach(function(c) { %>
+                <option value="<%= c.id %>">
+                    <%= c.first_name %> <%= c.last_name %>
+                    (อายุ <%= c.age %>,
+                    <% if (c.health_condition === 'normal') { %>ปกติ<% } else if (c.health_condition === 'chronic') { %>เรื้อรัง<% } else { %>วิกฤต<% } %>,
+                    <% if (c.citizen_type === 'general') { %>ทั่วไป<% } else if (c.citizen_type === 'at_risk') { %>กลุ่มเสี่ยง<% } else { %>VIP<% } %>)
+                </option>
+                <% }); %>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="shelter_id">เลือกศูนย์พักพิง</label>
+            <select id="shelter_id" name="shelter_id" required>
+                <option value="">-- เลือกศูนย์ --</option>
+                <% shelters.forEach(function(s) { %>
+                <option value="<%= s.id %>" <%= s.current_count >= s.max_capacity ? 'disabled' : '' %>>
+                    <%= s.name %>
+                    (ว่าง <%= s.max_capacity - s.current_count %>/<%= s.max_capacity %>,
+                    เสี่ยง: <% if (s.risk_level === 'low') { %>ต่ำ<% } else if (s.risk_level === 'medium') { %>ปานกลาง<% } else { %>สูง<% } %>)
+                    <%= s.current_count >= s.max_capacity ? '- เต็ม' : '' %>
+                </option>
+                <% }); %>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>&nbsp;</label>
+            <button type="submit" class="btn btn-primary">&#10004; จัดสรร</button>
+        </div>
+    </form>
+</div>
+<% } %>
+
+<!-- รายละเอียดศูนย์พักพิงทั้งหมด -->
+<h2>&#128205; รายละเอียดศูนย์พักพิงทั้งหมด</h2>
+<div class="shelter-grid">
+    <% shelters.forEach(function(s) { %>
+    <div class="shelter-card risk-<%= s.risk_level %>">
+        <h3><%= s.name %></h3>
+        <p class="shelter-info">
+            <strong>ที่ตั้ง:</strong> <%= s.location || '-' %><br>
+            <strong>คำอธิบาย:</strong> <%= s.description || '-' %><br>
+            <strong>ระดับความเสี่ยง:</strong>
+            <span class="badge badge-<%= s.risk_level %>">
+                <% if (s.risk_level === 'low') { %>ต่ำ
+                <% } else if (s.risk_level === 'medium') { %>ปานกลาง
+                <% } else { %>สูง<% } %>
+            </span><br>
+            <strong>จำนวนที่พัก:</strong> <%= s.current_count %>/<%= s.max_capacity %> คน
+        </p>
+
+        <!-- Progress bar -->
+        <div class="progress-bar">
+            <% var pct = Math.round((s.current_count / s.max_capacity) * 100); %>
+            <div class="progress-fill <%= pct >= 100 ? 'high' : (pct >= 60 ? 'medium' : 'low') %>"
+                 style="width: <%= pct %>%">
+                <%= pct %>%
+            </div>
+        </div>
+
+        <!-- รายชื่อคนที่พัก -->
+        <% if (s.assigned_citizens && s.assigned_citizens.length > 0) { %>
+        <details>
+            <summary>&#128100; ผู้พักอาศัย (<%= s.assigned_citizens.length %> คน)</summary>
+            <table class="sub-table">
+                <thead>
+                    <tr><th>ชื่อ</th><th>อายุ</th><th>สุขภาพ</th><th>วันที่เข้าพัก</th><th></th></tr>
+                </thead>
+                <tbody>
+                    <% s.assigned_citizens.forEach(function(c) { %>
+                    <tr>
+                        <td><%= c.first_name %> <%= c.last_name %></td>
+                        <td><%= c.age %> ปี</td>
+                        <td>
+                            <span class="badge badge-<%= c.health_condition %>">
+                                <% if (c.health_condition === 'normal') { %>ปกติ
+                                <% } else if (c.health_condition === 'chronic') { %>เรื้อรัง
+                                <% } else { %>วิกฤต<% } %>
+                            </span>
+                        </td>
+                        <td><%= c.assignment_date %></td>
+                        <td>
+                            <form action="/shelters/unassign/<%= c.id %>" method="POST" style="display:inline;">
+                                <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('ยกเลิกการจัดสรรของ <%= c.first_name %> ?')">&#10006;</button>
+                            </form>
+                        </td>
+                    </tr>
+                    <% }); %>
+                </tbody>
+            </table>
+        </details>
+        <% } else { %>
+            <p class="text-muted">ยังไม่มีผู้พักอาศัย</p>
+        <% } %>
+    </div>
+    <% }); %>
+</div>
+
+<%- include('partials/footer') %>

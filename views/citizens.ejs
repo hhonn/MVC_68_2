@@ -1,0 +1,122 @@
+<%- include('partials/header') %>
+
+<h1>&#128221; หน้าลงทะเบียนประชาชน</h1>
+
+<!-- แจ้งเตือน -->
+<% if (message) { %>
+    <div class="alert alert-success"><%= message %></div>
+<% } %>
+<% if (error) { %>
+    <div class="alert alert-error"><%= error %></div>
+<% } %>
+
+<!-- ฟอร์มลงทะเบียน -->
+<div class="card">
+    <h2>&#10133; ลงทะเบียนประชาชนใหม่</h2>
+    <form action="/citizens" method="POST">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="national_id">เลขบัตรประชาชน *</label>
+                <input type="text" id="national_id" name="national_id" required maxlength="13" placeholder="เช่น 1100100036">
+            </div>
+            <div class="form-group">
+                <label for="first_name">ชื่อ *</label>
+                <input type="text" id="first_name" name="first_name" required placeholder="เช่น สมชาย">
+            </div>
+            <div class="form-group">
+                <label for="last_name">นามสกุล *</label>
+                <input type="text" id="last_name" name="last_name" required placeholder="เช่น ใจดี">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="age">อายุ *</label>
+                <input type="number" id="age" name="age" required min="0" max="150" placeholder="เช่น 30">
+            </div>
+            <div class="form-group">
+                <label for="health_condition">สภาวะสุขภาพ *</label>
+                <select id="health_condition" name="health_condition" required>
+                    <option value="normal">ปกติ (Normal)</option>
+                    <option value="chronic">เรื้อรัง (Chronic)</option>
+                    <option value="critical">วิกฤต (Critical)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="citizen_type">ประเภทประชาชน *</label>
+                <select id="citizen_type" name="citizen_type" required>
+                    <option value="general">ทั่วไป (General)</option>
+                    <option value="at_risk">กลุ่มเสี่ยง (At Risk)</option>
+                    <option value="vip">VIP</option>
+                </select>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">&#10004; ลงทะเบียน</button>
+    </form>
+</div>
+
+<!-- ตัวกรองตามประเภท -->
+<div class="card">
+    <div class="section-header">
+        <h2>&#128100; รายชื่อประชาชนทั้งหมด (<%= total %> คน)</h2>
+    </div>
+
+    <div class="filter-btns">
+        <a href="/citizens?type=all" class="<%= currentType === 'all' ? 'active' : '' %>">ทั้งหมด</a>
+        <% counts.forEach(function(c) { %>
+            <a href="/citizens?type=<%= c.citizen_type %>" class="<%= currentType === c.citizen_type ? 'active' : '' %>">
+                <% if (c.citizen_type === 'general') { %>ทั่วไป
+                <% } else if (c.citizen_type === 'at_risk') { %>กลุ่มเสี่ยง
+                <% } else { %>VIP<% } %>
+                (<%= c.count %>)
+            </a>
+        <% }); %>
+    </div>
+
+    <!-- ตารางประชาชน -->
+    <% if (citizens.length === 0) { %>
+        <p class="text-muted">ไม่มีข้อมูล</p>
+    <% } else { %>
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>เลขบัตรประชาชน</th>
+                    <th>ชื่อ-นามสกุล</th>
+                    <th>อายุ</th>
+                    <th>สภาวะสุขภาพ</th>
+                    <th>ประเภท</th>
+                    <th>วันที่ลงทะเบียน</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% citizens.forEach(function(c, i) { %>
+                <tr>
+                    <td><%= i + 1 %></td>
+                    <td><%= c.national_id %></td>
+                    <td><%= c.first_name %> <%= c.last_name %></td>
+                    <td><%= c.age %> ปี</td>
+                    <td>
+                        <span class="badge badge-<%= c.health_condition %>">
+                            <% if (c.health_condition === 'normal') { %>ปกติ
+                            <% } else if (c.health_condition === 'chronic') { %>เรื้อรัง
+                            <% } else { %>วิกฤต<% } %>
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge badge-<%= c.citizen_type === 'at_risk' ? 'at-risk' : c.citizen_type %>">
+                            <% if (c.citizen_type === 'general') { %>ทั่วไป
+                            <% } else if (c.citizen_type === 'at_risk') { %>กลุ่มเสี่ยง
+                            <% } else { %>VIP<% } %>
+                        </span>
+                    </td>
+                    <td><%= c.registration_date %></td>
+                </tr>
+                <% }); %>
+            </tbody>
+        </table>
+    </div>
+    <% } %>
+</div>
+
+<%- include('partials/footer') %>

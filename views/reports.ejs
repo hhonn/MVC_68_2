@@ -1,0 +1,168 @@
+<%- include('partials/header') %>
+
+<h1>&#128202; หน้ารายงานผล</h1>
+
+<!-- สรุปภาพรวม -->
+<div class="summary-cards">
+    <div class="summary-card total">
+        <div class="number"><%= summary.total %></div>
+        <div class="label">ประชาชนทั้งหมด</div>
+    </div>
+    <div class="summary-card assigned">
+        <div class="number"><%= summary.assigned %></div>
+        <div class="label">ได้รับที่พักแล้ว</div>
+    </div>
+    <div class="summary-card unassigned">
+        <div class="number"><%= summary.unassigned %></div>
+        <div class="label">ตกค้าง (ยังไม่ได้ที่พัก)</div>
+    </div>
+</div>
+
+<!-- สรุปศูนย์พักพิง -->
+<div class="card">
+    <h2>&#128205; สรุปศูนย์พักพิง</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>ศูนย์พักพิง</th>
+                <th>ที่ตั้ง</th>
+                <th>ความเสี่ยง</th>
+                <th>จำนวน / ความจุ</th>
+                <th>สถานะ</th>
+            </tr>
+        </thead>
+        <tbody>
+            <% shelters.forEach(function(s) { %>
+            <tr>
+                <td><%= s.name %></td>
+                <td><%= s.location || '-' %></td>
+                <td>
+                    <span class="badge badge-<%= s.risk_level %>">
+                        <% if (s.risk_level === 'low') { %>ต่ำ
+                        <% } else if (s.risk_level === 'medium') { %>ปานกลาง
+                        <% } else { %>สูง<% } %>
+                    </span>
+                </td>
+                <td><%= s.current_count %>/<%= s.max_capacity %></td>
+                <td>
+                    <% if (s.current_count >= s.max_capacity) { %>
+                        <span class="badge badge-critical">เต็ม</span>
+                    <% } else { %>
+                        <span class="badge badge-normal">ว่าง <%= s.max_capacity - s.current_count %> ที่</span>
+                    <% } %>
+                </td>
+            </tr>
+            <% }); %>
+        </tbody>
+    </table>
+</div>
+
+<!-- รายชื่อผู้ได้รับที่พัก -->
+<div class="card">
+    <h2 class="text-success">&#9989; ประชาชนที่ได้รับที่พัก (<%= assigned.length %> คน)</h2>
+    <% if (assigned.length === 0) { %>
+        <p class="text-muted">ยังไม่มีการจัดสรร</p>
+    <% } else { %>
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>เลขบัตรประชาชน</th>
+                    <th>ชื่อ-นามสกุล</th>
+                    <th>อายุ</th>
+                    <th>สุขภาพ</th>
+                    <th>ประเภท</th>
+                    <th>ศูนย์พักพิง</th>
+                    <th>ความเสี่ยงศูนย์</th>
+                    <th>วันที่จัดสรร</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% assigned.forEach(function(c, i) { %>
+                <tr>
+                    <td><%= i + 1 %></td>
+                    <td><%= c.national_id %></td>
+                    <td><%= c.first_name %> <%= c.last_name %></td>
+                    <td><%= c.age %> ปี</td>
+                    <td>
+                        <span class="badge badge-<%= c.health_condition %>">
+                            <% if (c.health_condition === 'normal') { %>ปกติ
+                            <% } else if (c.health_condition === 'chronic') { %>เรื้อรัง
+                            <% } else { %>วิกฤต<% } %>
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge badge-<%= c.citizen_type === 'at_risk' ? 'at-risk' : c.citizen_type %>">
+                            <% if (c.citizen_type === 'general') { %>ทั่วไป
+                            <% } else if (c.citizen_type === 'at_risk') { %>กลุ่มเสี่ยง
+                            <% } else { %>VIP<% } %>
+                        </span>
+                    </td>
+                    <td><%= c.shelter_name %></td>
+                    <td>
+                        <span class="badge badge-<%= c.risk_level %>">
+                            <% if (c.risk_level === 'low') { %>ต่ำ
+                            <% } else if (c.risk_level === 'medium') { %>ปานกลาง
+                            <% } else { %>สูง<% } %>
+                        </span>
+                    </td>
+                    <td><%= c.assignment_date %></td>
+                </tr>
+                <% }); %>
+            </tbody>
+        </table>
+    </div>
+    <% } %>
+</div>
+
+<!-- รายชื่อผู้ตกค้าง -->
+<div class="card">
+    <h2 class="text-danger">&#10060; ประชาชนที่ยังไม่ได้ที่พัก / ตกค้าง (<%= unassigned.length %> คน)</h2>
+    <% if (unassigned.length === 0) { %>
+        <p class="text-muted">ไม่มีประชาชนตกค้าง &#127881;</p>
+    <% } else { %>
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>เลขบัตรประชาชน</th>
+                    <th>ชื่อ-นามสกุล</th>
+                    <th>อายุ</th>
+                    <th>สุขภาพ</th>
+                    <th>ประเภท</th>
+                    <th>วันที่ลงทะเบียน</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% unassigned.forEach(function(c, i) { %>
+                <tr class="row-unassigned">
+                    <td><%= i + 1 %></td>
+                    <td><%= c.national_id %></td>
+                    <td><%= c.first_name %> <%= c.last_name %></td>
+                    <td><%= c.age %> ปี</td>
+                    <td>
+                        <span class="badge badge-<%= c.health_condition %>">
+                            <% if (c.health_condition === 'normal') { %>ปกติ
+                            <% } else if (c.health_condition === 'chronic') { %>เรื้อรัง
+                            <% } else { %>วิกฤต<% } %>
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge badge-<%= c.citizen_type === 'at_risk' ? 'at-risk' : c.citizen_type %>">
+                            <% if (c.citizen_type === 'general') { %>ทั่วไป
+                            <% } else if (c.citizen_type === 'at_risk') { %>กลุ่มเสี่ยง
+                            <% } else { %>VIP<% } %>
+                        </span>
+                    </td>
+                    <td><%= c.registration_date %></td>
+                </tr>
+                <% }); %>
+            </tbody>
+        </table>
+    </div>
+    <% } %>
+</div>
+
+<%- include('partials/footer') %>
